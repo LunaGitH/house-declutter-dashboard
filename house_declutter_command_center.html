@@ -1,0 +1,582 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>House Declutter Command Center</title>
+  <style>
+    :root{
+      --bg:#0f172a;
+      --panel:#111827;
+      --soft:#1f2937;
+      --line:#334155;
+      --text:#e5e7eb;
+      --muted:#94a3b8;
+      --good:#22c55e;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+      --accent:#38bdf8;
+      --accent2:#818cf8;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:linear-gradient(180deg,#08101d,#0f172a 30%,#111827);
+      color:var(--text);
+    }
+    .wrap{max-width:1320px;margin:0 auto;padding:24px}
+    h1{margin:0 0 6px;font-size:2rem}
+    .sub{color:var(--muted);margin-bottom:18px;line-height:1.45}
+    .grid{display:grid;grid-template-columns:1.2fr .9fr;gap:20px}
+    .panel{
+      background:rgba(17,24,39,.94);
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:18px;
+      box-shadow:0 12px 30px rgba(0,0,0,.25);
+    }
+    .panel h2{margin:0 0 14px;font-size:1.12rem}
+    .form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:6px}
+    input, select, button, textarea{
+      width:100%;
+      border-radius:10px;
+      border:1px solid var(--line);
+      background:#0b1220;
+      color:var(--text);
+      padding:10px 12px;
+      font-size:.95rem;
+    }
+    textarea{resize:vertical}
+    input::placeholder, textarea::placeholder{ color:#64748b; }
+    button{
+      cursor:pointer;
+      background:var(--accent);
+      color:#00111a;
+      font-weight:700;
+      border:none;
+    }
+    button.secondary{background:#1d4ed8;color:#eff6ff}
+    button.ghost{background:#111827;color:var(--text);border:1px solid var(--line)}
+    button.warn{background:#f59e0b;color:#111827}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .full{grid-column:1/-1}
+    .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+    .stat{background:#0b1220;border:1px solid var(--line);border-radius:14px;padding:14px}
+    .stat .k{color:var(--muted);font-size:.82rem;margin-bottom:8px}
+    .stat .v{font-size:1.35rem;font-weight:800}
+    .small{color:var(--muted);font-size:.83rem}
+    .pill{
+      display:inline-flex;align-items:center;gap:8px;
+      border:1px solid var(--line);border-radius:999px;padding:8px 12px;
+      color:var(--muted);font-size:.88rem;background:#0b1220;
+    }
+    .tag{
+      display:inline-block;padding:4px 8px;border-radius:999px;
+      font-size:.78rem;font-weight:700
+    }
+    .keep{background:rgba(34,197,94,.16);color:#86efac}
+    .sell{background:rgba(239,68,68,.16);color:#fca5a5}
+    .replace{background:rgba(245,158,11,.16);color:#fcd34d}
+    .must{background:rgba(34,197,94,.16);color:#86efac}
+    .optional{background:rgba(245,158,11,.16);color:#fcd34d}
+    .ballast{background:rgba(239,68,68,.16);color:#fca5a5}
+    .meter{
+      height:14px;border-radius:999px;background:#0b1220;
+      border:1px solid var(--line);overflow:hidden;margin:12px 0 10px;
+    }
+    .fill{height:100%;width:0%;background:linear-gradient(90deg,var(--good),var(--warn),var(--bad));transition:width .2s ease}
+    .hint{color:var(--muted);font-size:.88rem;line-height:1.5}
+    table{width:100%;border-collapse:collapse;font-size:.92rem}
+    th, td{border-bottom:1px solid #1f2937;padding:10px 8px;text-align:left;vertical-align:top}
+    th{color:var(--muted);font-weight:600}
+    .toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+    .footer{margin-top:16px;color:var(--muted);font-size:.85rem}
+    .danger{color:#fca5a5}.ok{color:#86efac}.warntext{color:#fcd34d}
+    .split{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .copybox{
+      background:#0b1220;border:1px solid var(--line);border-radius:14px;padding:14px;
+      white-space:pre-wrap;line-height:1.45;min-height:150px;
+    }
+    .callout{
+      background:linear-gradient(180deg,rgba(56,189,248,.10),rgba(129,140,248,.08));
+      border:1px solid rgba(129,140,248,.25);
+      border-radius:14px;padding:14px;color:#dbeafe
+    }
+    @media (max-width:1020px){
+      .grid,.split{grid-template-columns:1fr}
+      .form-grid,.stats{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>House Declutter Command Center</h1>
+  <div class="sub">
+    Built for a family move: decide what to <strong>keep</strong>, <strong>sell</strong>, or <strong>replace later</strong>,
+    estimate POD fit, generate Marketplace copy, and keep the house from turning into a logistics swamp.
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="toolbar">
+        <h2 style="margin:0">Item editor</h2>
+        <span class="pill" id="editState">Mode: <strong>Add</strong></span>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label>Item name</label>
+          <input id="name" placeholder="Sleeper sofa" />
+        </div>
+        <div>
+          <label>Room / zone</label>
+          <input id="room" placeholder="Living room" />
+        </div>
+        <div>
+          <label>Category</label>
+          <select id="category"></select>
+        </div>
+        <div>
+          <label>Decision</label>
+          <select id="decision">
+            <option value="Keep">Keep</option>
+            <option value="Sell">Sell</option>
+            <option value="Replace later">Replace later</option>
+          </select>
+        </div>
+        <div>
+          <label>Estimated cubic feet</label>
+          <input id="cube" type="number" step="1" min="0" placeholder="80" />
+        </div>
+        <div>
+          <label>Estimated resale / replacement cost ($)</label>
+          <input id="money" type="number" step="1" min="0" placeholder="350" />
+        </div>
+        <div>
+          <label>Family priority</label>
+          <select id="priority">
+            <option value="Must keep">Must keep</option>
+            <option value="Optional">Optional</option>
+            <option value="Ballast">Ballast</option>
+          </select>
+        </div>
+        <div>
+          <label>Dallas replacement estimate ($)</label>
+          <input id="replacementDallas" type="number" step="1" min="0" placeholder="180" />
+        </div>
+        <div>
+          <label>Marketplace target price ($)</label>
+          <input id="marketplaceTarget" type="number" step="1" min="0" placeholder="400" />
+        </div>
+        <div class="full">
+          <label>Notes</label>
+          <textarea id="notes" rows="3" placeholder="High utility for office + guest room"></textarea>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="saveBtn">Add item</button>
+        <button id="cancelEditBtn" class="ghost" style="display:none;width:auto">Cancel edit</button>
+        <button id="seedBtn" class="secondary" style="width:auto">Load starter list</button>
+        <button id="clearBtn" class="ghost" style="width:auto">Clear all</button>
+      </div>
+      <div class="footer">
+        Strong bias: move the skeleton of a functioning house, not every atom of domestic history.
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h2>POD fit snapshot</h2>
+      <div class="stats">
+        <div class="stat"><div class="k">Keep volume</div><div class="v" id="keepVolume">0 cu ft</div></div>
+        <div class="stat"><div class="k">Potential cash from sales</div><div class="v" id="sellValue">$0</div></div>
+        <div class="stat"><div class="k">Replace-later spend</div><div class="v" id="replaceCost">$0</div></div>
+        <div class="stat"><div class="k">Recommended fit</div><div class="v" id="fitCall">TBD</div></div>
+      </div>
+
+      <label for="podSize">Compare against</label>
+      <select id="podSize">
+        <option value="420">1 × 8 ft POD (~420 cu ft)</option>
+        <option value="900" selected>1 × 16 ft POD (~900 cu ft)</option>
+        <option value="1320">16 ft + 8 ft POD (~1320 cu ft)</option>
+        <option value="1800">2 × 16 ft PODs (~1800 cu ft)</option>
+      </select>
+
+      <div class="meter"><div class="fill" id="meterFill"></div></div>
+      <div class="hint" id="fitText"></div>
+      <div class="callout" style="margin-top:12px" id="strategyCallout">
+        Start with beds, seating, kitchen basics, and storage. Everything else has to earn its cubic feet like a tiny real-estate tyrant.
+      </div>
+    </aside>
+  </div>
+
+  <section class="panel" style="margin-top:20px">
+    <div class="toolbar">
+      <h2 style="margin:0">Inventory</h2>
+      <div class="row">
+        <button id="exportBtn" class="ghost" style="width:auto">Export CSV</button>
+        <button id="downloadBtn" class="ghost" style="width:auto">Download JSON backup</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Room</th>
+          <th>Decision</th>
+          <th>Priority</th>
+          <th>Cu ft</th>
+          <th>$</th>
+          <th>Notes</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="footer">Now with editing, because software without editing is just passive-aggressive paperwork.</div>
+  </section>
+
+  <section class="panel" style="margin-top:20px">
+    <div class="split">
+      <div>
+        <div class="toolbar">
+          <h2 style="margin:0">Marketplace listing generator</h2>
+          <button id="generateListingBtn" class="ghost" style="width:auto">Generate from selected item</button>
+        </div>
+        <label>Select item</label>
+        <select id="listingItem"></select>
+        <div style="margin-top:10px" class="copybox" id="listingBox">Choose an item, then generate copy.</div>
+      </div>
+      <div>
+        <div class="toolbar">
+          <h2 style="margin:0">Dallas replacement snapshot</h2>
+          <button id="recalcDallasBtn" class="ghost" style="width:auto">Refresh</button>
+        </div>
+        <div class="copybox" id="dallasBox">No data yet.</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const defaults = {
+  "King mattress": { cube: 80, money: 0, replacementDallas: 700, marketplaceTarget: 0, priority:"Optional" },
+  "Queen mattress": { cube: 60, money: 0, replacementDallas: 450, marketplaceTarget: 0, priority:"Must keep" },
+  "Twin mattress": { cube: 35, money: 0, replacementDallas: 250, marketplaceTarget: 0, priority:"Must keep" },
+  "Sleeper sofa": { cube: 85, money: 400, replacementDallas: 900, marketplaceTarget: 500, priority:"Must keep" },
+  "Loveseat": { cube: 40, money: 90, replacementDallas: 350, marketplaceTarget: 120, priority:"Optional" },
+  "Sofa": { cube: 80, money: 120, replacementDallas: 700, marketplaceTarget: 180, priority:"Optional" },
+  "Dining table": { cube: 45, money: 150, replacementDallas: 400, marketplaceTarget: 200, priority:"Must keep" },
+  "Dining chair": { cube: 8, money: 20, replacementDallas: 70, marketplaceTarget: 30, priority:"Must keep" },
+  "Dresser": { cube: 30, money: 0, replacementDallas: 220, marketplaceTarget: 0, priority:"Must keep" },
+  "Particle board dresser": { cube: 30, money: 150, replacementDallas: 180, marketplaceTarget: 50, priority:"Ballast" },
+  "Bookshelf": { cube: 30, money: 115, replacementDallas: 120, marketplaceTarget: 120, priority:"Optional" },
+  "TV stand": { cube: 22, money: 110, replacementDallas: 180, marketplaceTarget: 140, priority:"Optional" },
+  "Murphy bed cabinet": { cube: 95, money: 0, replacementDallas: 1800, marketplaceTarget: 0, priority:"Must keep" },
+  "Kitchen island": { cube: 32, money: 100, replacementDallas: 220, marketplaceTarget: 100, priority:"Optional" },
+  "Wire rack": { cube: 16, money: 80, replacementDallas: 120, marketplaceTarget: 95, priority:"Optional" },
+  "Patio chair": { cube: 8, money: 60, replacementDallas: 140, marketplaceTarget: 70, priority:"Ballast" },
+  "Fire pit table": { cube: 18, money: 95, replacementDallas: 220, marketplaceTarget: 120, priority:"Ballast" },
+  "Treadmill": { cube: 32, money: 165, replacementDallas: 250, marketplaceTarget: 200, priority:"Ballast" },
+  "Ab machine": { cube: 20, money: 105, replacementDallas: 180, marketplaceTarget: 140, priority:"Ballast" },
+  "Lawn mower": { cube: 16, money: 425, replacementDallas: 450, marketplaceTarget: 500, priority:"Ballast" },
+  "Large cabinet": { cube: 35, money: 200, replacementDallas: 350, marketplaceTarget: 275, priority:"Optional" }
+};
+
+const starter = [
+  {name:"Murphy bed cabinet", room:"Guest room / office", category:"Murphy bed cabinet", decision:"Keep", cube:95, money:0, notes:"Worth keeping for office + guest room flexibility.", priority:"Must keep", replacementDallas:1800, marketplaceTarget:0},
+  {name:"Queen mattress", room:"Guest room / office", category:"Queen mattress", decision:"Keep", cube:60, money:0, notes:"Murphy-bed compatible if still in good shape.", priority:"Must keep", replacementDallas:450, marketplaceTarget:0},
+  {name:"King mattress", room:"Primary bedroom", category:"King mattress", decision:"Replace later", cube:80, money:600, notes:"Likely dump and rebuy later if not worth moving.", priority:"Optional", replacementDallas:700, marketplaceTarget:0},
+  {name:"Sleeper sofa", room:"Living room", category:"Sleeper sofa", decision:"Keep", cube:85, money:400, notes:"High utility for a family of four.", priority:"Must keep", replacementDallas:900, marketplaceTarget:500},
+  {name:"TV stand", room:"Living room", category:"TV stand", decision:"Sell", cube:22, money:110, notes:"Bulky, replaceable.", priority:"Optional", replacementDallas:180, marketplaceTarget:140},
+  {name:"Large cabinet", room:"Living room", category:"Large cabinet", decision:"Sell", cube:35, money:200, notes:"Heavy; nice but not essential.", priority:"Optional", replacementDallas:350, marketplaceTarget:275},
+  {name:"Kitchen island", room:"Kitchen", category:"Kitchen island", decision:"Sell", cube:32, money:100, notes:"Useful, but apartment may not need it.", priority:"Optional", replacementDallas:220, marketplaceTarget:100},
+  {name:"Particle board dresser 1", room:"Bedroom", category:"Particle board dresser", decision:"Replace later", cube:30, money:150, notes:"Old Goodwill piece. Replace in Dallas.", priority:"Ballast", replacementDallas:180, marketplaceTarget:50},
+  {name:"Particle board dresser 2", room:"Bedroom", category:"Particle board dresser", decision:"Replace later", cube:30, money:150, notes:"Old Goodwill piece. Replace in Dallas.", priority:"Ballast", replacementDallas:180, marketplaceTarget:50},
+  {name:"Makita mower", room:"Shed / garage", category:"Lawn mower", decision:"Sell", cube:16, money:500, notes:"Seasonal item. No need in apartment.", priority:"Ballast", replacementDallas:450, marketplaceTarget:500}
+];
+
+const categoryEl = document.getElementById('category');
+const nameEl = document.getElementById('name');
+const roomEl = document.getElementById('room');
+const decisionEl = document.getElementById('decision');
+const cubeEl = document.getElementById('cube');
+const moneyEl = document.getElementById('money');
+const notesEl = document.getElementById('notes');
+const priorityEl = document.getElementById('priority');
+const replacementDallasEl = document.getElementById('replacementDallas');
+const marketplaceTargetEl = document.getElementById('marketplaceTarget');
+const tbody = document.getElementById('tbody');
+const listingItemEl = document.getElementById('listingItem');
+const editStateEl = document.getElementById('editState');
+const saveBtn = document.getElementById('saveBtn');
+const cancelEditBtn = document.getElementById('cancelEditBtn');
+
+Object.keys(defaults).forEach(k=>{
+  const opt = document.createElement('option');
+  opt.value = k;
+  opt.textContent = k;
+  categoryEl.appendChild(opt);
+});
+
+let items = JSON.parse(localStorage.getItem('declutter-command-center-items') || '[]');
+let editingIndex = null;
+
+categoryEl.addEventListener('change', ()=>{
+  const d = defaults[categoryEl.value] || {};
+  if(!nameEl.value) nameEl.value = categoryEl.value;
+  if(cubeEl.value === '') cubeEl.value = d.cube ?? '';
+  if(moneyEl.value === '') moneyEl.value = d.money ?? '';
+  if(replacementDallasEl.value === '') replacementDallasEl.value = d.replacementDallas ?? '';
+  if(marketplaceTargetEl.value === '') marketplaceTargetEl.value = d.marketplaceTarget ?? '';
+  priorityEl.value = d.priority || 'Optional';
+});
+
+function money(n){
+  return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n || 0);
+}
+function escapeHtml(s){
+  return String(s ?? '').replace(/[&<>"']/g, function(m){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]);
+  });
+}
+function badge(decision){
+  const cls = decision === 'Keep' ? 'keep' : decision === 'Sell' ? 'sell' : 'replace';
+  return `<span class="tag ${cls}">${decision}</span>`;
+}
+function pBadge(priority){
+  const cls = priority === 'Must keep' ? 'must' : priority === 'Optional' ? 'optional' : 'ballast';
+  return `<span class="tag ${cls}">${priority}</span>`;
+}
+function currentFormItem(){
+  return {
+    name:nameEl.value.trim(),
+    room:roomEl.value.trim(),
+    category:categoryEl.value,
+    decision:decisionEl.value,
+    cube:Number(cubeEl.value)||0,
+    money:Number(moneyEl.value)||0,
+    notes:notesEl.value.trim(),
+    priority:priorityEl.value,
+    replacementDallas:Number(replacementDallasEl.value)||0,
+    marketplaceTarget:Number(marketplaceTargetEl.value)||0
+  };
+}
+function resetForm(){
+  nameEl.value='';
+  roomEl.value='';
+  cubeEl.value='';
+  moneyEl.value='';
+  notesEl.value='';
+  replacementDallasEl.value='';
+  marketplaceTargetEl.value='';
+  decisionEl.value='Keep';
+  priorityEl.value='Must keep';
+  editingIndex = null;
+  editStateEl.innerHTML = 'Mode: <strong>Add</strong>';
+  saveBtn.textContent = 'Add item';
+  cancelEditBtn.style.display = 'none';
+}
+function save(){
+  localStorage.setItem('declutter-command-center-items', JSON.stringify(items));
+}
+function editItem(idx){
+  const item = items[idx];
+  editingIndex = idx;
+  nameEl.value = item.name || '';
+  roomEl.value = item.room || '';
+  categoryEl.value = item.category || '';
+  decisionEl.value = item.decision || 'Keep';
+  cubeEl.value = item.cube || '';
+  moneyEl.value = item.money || '';
+  notesEl.value = item.notes || '';
+  priorityEl.value = item.priority || 'Optional';
+  replacementDallasEl.value = item.replacementDallas || '';
+  marketplaceTargetEl.value = item.marketplaceTarget || '';
+  editStateEl.innerHTML = 'Mode: <strong>Edit</strong>';
+  saveBtn.textContent = 'Update item';
+  cancelEditBtn.style.display = 'inline-block';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function removeItem(idx){
+  items.splice(idx,1);
+  if(editingIndex === idx){ resetForm(); }
+  render();
+}
+window.editItem = editItem;
+window.removeItem = removeItem;
+
+saveBtn.addEventListener('click', ()=>{
+  const item = currentFormItem();
+  if(!item.name) return;
+  if(editingIndex === null){
+    items.push(item);
+  } else {
+    items[editingIndex] = item;
+  }
+  resetForm();
+  render();
+});
+cancelEditBtn.addEventListener('click', resetForm);
+
+document.getElementById('seedBtn').addEventListener('click', ()=>{
+  items = JSON.parse(JSON.stringify(starter));
+  resetForm();
+  render();
+});
+document.getElementById('clearBtn').addEventListener('click', ()=>{
+  if(confirm('Clear the entire inventory?')){
+    items = [];
+    resetForm();
+    render();
+  }
+});
+
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const header = ['Item','Room','Category','Decision','Priority','Cubic Feet','Money','Dallas Replacement','Marketplace Target','Notes'];
+  const rows = items.map(i=>[i.name,i.room,i.category,i.decision,i.priority,i.cube,i.money,i.replacementDallas,i.marketplaceTarget,i.notes]);
+  const csv = [header,...rows].map(r=>r.map(v=>`"${String(v ?? '').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'house-declutter-command-center.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+document.getElementById('downloadBtn').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(items,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'house-declutter-command-center.json';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+document.getElementById('podSize').addEventListener('change', updateStats);
+document.getElementById('generateListingBtn').addEventListener('click', generateListing);
+document.getElementById('recalcDallasBtn').addEventListener('click', refreshDallasSummary);
+
+function updateStats(){
+  const keepVol = items.filter(i=>i.decision==='Keep').reduce((a,b)=>a+(Number(b.cube)||0),0);
+  const sellVal = items.filter(i=>i.decision==='Sell').reduce((a,b)=>a+(Number(b.money)||0),0);
+  const replVal = items.filter(i=>i.decision==='Replace later').reduce((a,b)=>a+(Number(b.replacementDallas || b.money)||0),0);
+
+  document.getElementById('keepVolume').textContent = `${keepVol} cu ft`;
+  document.getElementById('sellValue').textContent = money(sellVal);
+  document.getElementById('replaceCost').textContent = money(replVal);
+
+  const capacity = Number(document.getElementById('podSize').value);
+  const pct = Math.max(0, Math.min(100, (keepVol / capacity) * 100));
+  document.getElementById('meterFill').style.width = pct + '%';
+
+  let fitCall = '', fitText = '', strategy = '';
+  if (keepVol <= 420) {
+    fitCall = '8 ft POD possible';
+    fitText = `You are at <span class="ok">${keepVol} cu ft</span>. This is extremely lean. A single 8 ft POD may work if boxes don't start reproducing like rabbits in a dark garage.`;
+    strategy = 'You are in disciplined-minimalist territory. Keep only the household skeleton.';
+  } else if (keepVol <= 700) {
+    fitCall = '1 × 16 ft POD looks good';
+    fitText = `You are at <span class="ok">${keepVol} cu ft</span>. This is the sweet spot for one 16 ft POD for a selective family move.`;
+    strategy = 'You have room for functional furniture without drifting into moving-cost absurdity.';
+  } else if (keepVol <= 900) {
+    fitCall = '1 × 16 ft POD, but tight';
+    fitText = `You are at <span class="warntext">${keepVol} cu ft</span>. Still possible in one 16 ft POD, but packing inefficiency and oddly-shaped furniture could bite you.`;
+    strategy = 'Scrutinize every bulky item. This is where a second container begins whispering bad financial ideas.';
+  } else if (keepVol <= 1320) {
+    fitCall = '16 ft + 8 ft likely';
+    fitText = `You are at <span class="warntext">${keepVol} cu ft</span>. This is drifting into a second smaller container unless you cut more ballast.`;
+    strategy = 'You are no longer moving selectively. You are approaching whole-house migration.';
+  } else {
+    fitCall = '2 large containers territory';
+    fitText = `You are at <span class="danger">${keepVol} cu ft</span>. This is expensive-country. Time to interrogate the furniture like a hostile witness.`;
+    strategy = 'At this point the objects own you. Begin counterattack.';
+  }
+  document.getElementById('fitCall').textContent = fitCall;
+  document.getElementById('fitText').innerHTML = fitText;
+  document.getElementById('strategyCallout').textContent = strategy;
+}
+function refreshListingSelect(){
+  listingItemEl.innerHTML = '';
+  items.forEach((item, idx)=>{
+    const opt = document.createElement('option');
+    opt.value = idx;
+    opt.textContent = `${item.name} — ${item.room}`;
+    listingItemEl.appendChild(opt);
+  });
+}
+function generateListing(){
+  if(!items.length){
+    document.getElementById('listingBox').textContent = 'No items yet.';
+    return;
+  }
+  const item = items[Number(listingItemEl.value) || 0];
+  const price = Number(item.marketplaceTarget || item.money || 0);
+  const title = `${item.name}${item.room ? ' – ' + item.room : ''}`;
+  const desc = [
+    `${item.name} in good condition.`,
+    item.notes ? item.notes : '',
+    item.category ? `Category: ${item.category}.` : '',
+    price ? `Target price: ${money(price)}.` : '',
+    `Selling due to upcoming move.`,
+    `Pickup in Roanoke.`
+  ].filter(Boolean).join(' ');
+  document.getElementById('listingBox').textContent =
+`Title
+${title}
+
+Price
+${price ? price : '[set price]'}
+
+Description
+${desc}`;
+}
+function refreshDallasSummary(){
+  const replaceItems = items.filter(i=>i.decision==='Replace later');
+  if(!replaceItems.length){
+    document.getElementById('dallasBox').textContent = 'No replace-later items yet.';
+    return;
+  }
+  const total = replaceItems.reduce((a,b)=>a+(Number(b.replacementDallas || 0)),0);
+  const lines = replaceItems.map(i => `• ${i.name}: ${money(Number(i.replacementDallas || 0))}`);
+  document.getElementById('dallasBox').textContent =
+`Likely Dallas replacement budget
+
+${lines.join('\n')}
+
+Estimated total: ${money(total)}
+
+Practical note:
+Cheap particle board, worn dressers, and awkward bulky furniture are usually better replaced after the move than paid-for twice — once in POD space and again in future irritation.`;
+}
+function render(){
+  tbody.innerHTML = '';
+  items.forEach((item, idx)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${escapeHtml(item.name)}</strong><div class="small">${escapeHtml(item.category || '')}</div></td>
+      <td>${escapeHtml(item.room || '')}</td>
+      <td>${badge(item.decision)}</td>
+      <td>${pBadge(item.priority || 'Optional')}</td>
+      <td>${Number(item.cube)||0}</td>
+      <td>${money(Number(item.money)||0)}</td>
+      <td>${escapeHtml(item.notes || '')}</td>
+      <td>
+        <div class="row">
+          <button class="ghost" style="width:auto;padding:8px 10px" onclick="editItem(${idx})">Edit</button>
+          <button class="ghost" style="width:auto;padding:8px 10px" onclick="removeItem(${idx})">Delete</button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+  refreshListingSelect();
+  updateStats();
+  refreshDallasSummary();
+  save();
+}
+render();
+</script>
+</body>
+</html>
